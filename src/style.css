@@ -1,0 +1,71 @@
+/* VOICE: playful retro handheld, plain-spoken build notes
+   IDEA: a pocket game console you can actually play
+   PICTURE: the console itself, its screen running the match
+   COLOUR and TYPE: court-green ground, tennis-ball yellow shell, clay-red buttons; Press Start 2P + Rubik
+   LAYOUT: console centred at top, controls and "how it's built" notes below */
+:root{color-scheme:light dark;--bg:light-dark(#1d4a37,#0c2219);--txt:light-dark(#eef3df,#e3ead0);--soft:light-dark(#b9cfa8,#9fb48f);--clay:#c4553b;--lcd:#cfe08e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:350px;margin:0 auto;padding:18px 12px 8px}
+h1{font:400 13px/1.4 'Press Start 2P',monospace;text-align:center;margin:0 0 14px;letter-spacing:0}
+.gb{background:linear-gradient(160deg,#e6ec68,#c8cf3c);border-radius:18px 18px 54px 18px;padding:16px 16px 18px;box-shadow:inset 0 -5px 0 #a6ab2a,0 18px 40px rgba(0,0,0,.4);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bezel{background:#26362e;border-radius:10px 10px 26px 10px;padding:10px 12px 8px}
+.hud{display:flex;justify-content:space-between;align-items:center;font:10px/1 'Press Start 2P',monospace;color:var(--lcd);margin-bottom:8px;gap:6px;white-space:nowrap}
+.hud b{font-weight:400;color:#fff}
+.hud.sub{color:#8fa46a}
+
+/* stamina: one bar under each name, draining towards the outside edge */
+.stam{display:flex;justify-content:space-between;margin:-2px 0 8px}
+.stam i{display:block;width:42%;height:4px;background:#17231d;border-radius:2px;overflow:hidden}
+.stam u{display:block;height:100%;width:100%;background:var(--lcd)}
+.stam i:last-child u{margin-left:auto}
+.stam u.low{background:var(--clay)}
+
+.scr{position:relative}
+canvas{display:block;width:100%;aspect-ratio:160/208;image-rendering:pixelated;image-rendering:crisp-edges;background:#5f8a48;border-radius:2px}
+
+/* menus are drawn over the screen */
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:9px;text-align:center;background:rgba(16,28,23,.86);color:var(--lcd);font:8px/1.7 'Press Start 2P',monospace;padding:10px;border-radius:2px;overflow:hidden}
+.ov[hidden]{display:none}
+.ov .t{font-size:12px;line-height:1.4;color:#e6efc4}
+.ov .t.big{font-size:20px;line-height:1.3}
+.ov .bd .hd{color:#8fa46a;margin-top:5px}
+.ov .bd .me{color:#fff}
+.ov .bd .pre{white-space:pre}
+.ov .mi{display:block;width:100%;min-height:22px;padding:3px 0;background:none;border:0;color:var(--lcd);font:inherit;font-size:10px;white-space:pre;touch-action:manipulation}
+.ov .mi.on{color:#fff}
+.ov .mi:disabled{color:#5d6f52;cursor:default}
+.ov .p{color:#8fa46a;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+
+.msg{font:10px/1.5 'Press Start 2P',monospace;color:var(--lcd);min-height:3em;margin-top:8px;text-align:center}
+.brand{font:700 12px/1 Rubik,sans-serif;color:#5b5f12;margin:10px 0 0 4px;font-style:italic}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.dpad{display:grid;grid-template:repeat(3,42px)/repeat(3,42px)}
+.dpad button,.dpad i{background:#22302a;border:0;border-radius:6px;box-shadow:0 3px 0 #0f1814}
+.dpad i{border-radius:0}
+.u{grid-area:1/2}.l{grid-area:2/1}.dpad i{grid-area:2/2}.r{grid-area:2/3}.d{grid-area:3/2}
+.ab{display:flex;gap:12px;transform:rotate(-18deg);margin-right:4px}
+.ab button{width:56px;height:56px;border-radius:50%;background:var(--clay);color:#fff;border:0;box-shadow:0 4px 0 #8a3523;font:12px/1 'Press Start 2P',monospace;display:grid;place-items:center;align-content:center;gap:4px}
+.ab small{font:700 9px/1 Rubik,sans-serif;opacity:.85}
+.ss{display:flex;justify-content:center;gap:14px;margin-top:8px}
+.ss button{min-height:44px;min-width:72px;padding:0 4px;background:none;border:0;color:#4c500e;font:700 13px/1 Rubik,sans-serif;display:grid;gap:7px;justify-items:center;align-content:center}
+.ss button::before{content:"";width:44px;height:12px;border-radius:6px;background:#22302a;box-shadow:0 2px 0 #0f1814;transform:rotate(-18deg)}
+button{touch-action:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+button.on{transform:translateY(3px)}
+.ov .mi.on{transform:none}
+.dpad button.on,.ab button.on{box-shadow:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ov .mi:focus-visible{outline-width:1px;outline-offset:-1px}
+
+.notes{max-width:640px;margin:0 auto;padding:24px max(5vw,16px) 48px}
+.notes h2{font:400 13px/1.5 'Press Start 2P',monospace;margin:26px 0 14px}
+.notes ol{padding-left:1.2em;margin:0}
+.notes li{margin:0 0 12px}
+.notes li b,.keys b{color:#fff}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0}
+.keys dt{font-weight:600;color:#fff;white-space:nowrap}
+.keys dd{margin:0;color:var(--soft)}
+.notes p{color:var(--soft);font-size:15px}
+@media (prefers-reduced-motion:reduce){button.on{transform:none}.ov .p{animation:none}}
