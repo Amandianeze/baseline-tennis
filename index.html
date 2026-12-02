@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baseline tennis starter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful retro handheld, plain-spoken build notes
+   IDEA: a pocket game console you can actually play
+   PICTURE: the console itself, its screen running the match
+   COLOUR and TYPE: court-green ground, tennis-ball yellow shell, clay-red buttons; Press Start 2P + Rubik
+   LAYOUT: console centred at top, controls and "how it's built" notes below */
+:root{color-scheme:light dark;--bg:light-dark(#1d4a37,#0c2219);--txt:light-dark(#eef3df,#e3ead0);--soft:light-dark(#b9cfa8,#9fb48f);--clay:#c4553b;--lcd:#cfe08e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:350px;margin:0 auto;padding:18px 12px 8px}
+h1{font:400 13px/1.4 'Press Start 2P',monospace;text-align:center;margin:0 0 14px;letter-spacing:0}
+.gb{background:linear-gradient(160deg,#e6ec68,#c8cf3c);border-radius:18px 18px 54px 18px;padding:16px 16px 18px;box-shadow:inset 0 -5px 0 #a6ab2a,0 18px 40px rgba(0,0,0,.4);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bezel{background:#26362e;border-radius:10px 10px 26px 10px;padding:10px 12px 8px}
+.hud{display:flex;justify-content:space-between;align-items:center;font:10px/1 'Press Start 2P',monospace;color:var(--lcd);margin-bottom:8px;gap:6px;white-space:nowrap}
+.hud b{font-weight:400;color:#fff}
+.hud.sub{color:#8fa46a}
+.scr{position:relative}
+canvas{display:block;width:100%;aspect-ratio:160/208;image-rendering:pixelated;image-rendering:crisp-edges;background:#5f8a48;border-radius:2px}
+.ov{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:rgba(27,53,36,.88);color:var(--lcd);font:10px/1.7 'Press Start 2P',monospace;padding:12px;border-radius:2px}
+.ov[hidden]{display:none}
+.ov .t{font-size:20px;line-height:1.3;color:#e6efc4}
+.ov .p{animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.msg{font:10px/1.5 'Press Start 2P',monospace;color:var(--lcd);min-height:3em;margin-top:8px;text-align:center}
+.brand{font:700 12px/1 Rubik,sans-serif;color:#5b5f12;margin:10px 0 0 4px;font-style:italic}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.dpad{display:grid;grid-template:repeat(3,42px)/repeat(3,42px)}
+.dpad button,.dpad i{background:#22302a;border:0;border-radius:6px;box-shadow:0 3px 0 #0f1814}
+.dpad i{border-radius:0}
+.u{grid-area:1/2}.l{grid-area:2/1}.dpad i{grid-area:2/2}.r{grid-area:2/3}.d{grid-area:3/2}
+.ab{display:flex;gap:12px;transform:rotate(-18deg);margin-right:4px}
+.ab button{width:56px;height:56px;border-radius:50%;background:var(--clay);color:#fff;border:0;box-shadow:0 4px 0 #8a3523;font:12px/1 'Press Start 2P',monospace;display:grid;place-items:center;align-content:center;gap:4px}
+.ab small{font:700 9px/1 Rubik,sans-serif;opacity:.85}
+.ss{display:flex;justify-content:center;gap:14px;margin-top:8px}
+.ss button{min-height:44px;min-width:72px;padding:0 4px;background:none;border:0;color:#4c500e;font:700 13px/1 Rubik,sans-serif;display:grid;gap:7px;justify-items:center;align-content:center}
+.ss button::before{content:"";width:44px;height:12px;border-radius:6px;background:#22302a;box-shadow:0 2px 0 #0f1814;transform:rotate(-18deg)}
+button{touch-action:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+button.on{transform:translateY(3px)}
+.dpad button.on,.ab button.on{box-shadow:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lvl{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:16px;font-size:14px;color:var(--soft);flex-wrap:wrap}
+.lvl button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--soft);background:transparent;color:var(--txt);font:600 14px/1 Rubik,sans-serif;touch-action:manipulation}
+.lvl button[aria-pressed=true]{background:var(--lcd);border-color:var(--lcd);color:#1b3524}
+.notes{max-width:640px;margin:0 auto;padding:24px max(5vw,16px) 48px}
+.notes h2{font:400 13px/1.5 'Press Start 2P',monospace;margin:26px 0 14px}
+.notes ol{padding-left:1.2em;margin:0}
+.notes li{margin:0 0 12px}
+.notes li b,.keys b{color:#fff}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0}
+.keys dt{font-weight:600;color:#fff;white-space:nowrap}
+.keys dd{margin:0;color:var(--soft)}
+.notes p{color:var(--soft);font-size:15px}
+@media (prefers-reduced-motion:reduce){button.on{transform:none}.ov .p{animation:none}}
+</style></head><body>
+<div class="wrap">
+  <h1>Baseline</h1>
+  <div class="gb">
+    <div class="bezel">
+      <div class="hud"><span>YOU <b id="gYou">0</b></span><span id="call">0–0</span><span><b id="gCpu">0</b> CPU</span></div>
+      <div class="hud sub"><span id="sets">Best of 3</span><span id="srv">You serve</span></div>
+      <div class="scr">
+        <canvas id="scr" width="160" height="208" aria-label="Tennis court"></canvas>
+        <div class="ov" id="ov"><div class="t" id="ovT">BASELINE</div><div id="ovS">Best of 3 sets</div><div class="p" id="ovP">Press A to start</div></div>
+      </div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+    </div>
+    <div class="brand">Baseline · pocket tennis</div>
+    <div class="ctl">
+      <div class="dpad">
+        <button class="u" data-k="up" aria-label="Up"></button>
+        <button class="l" data-k="left" aria-label="Left"></button>
+        <i></i>
+        <button class="r" data-k="right" aria-label="Right"></button>
+        <button class="d" data-k="down" aria-label="Down"></button>
+      </div>
+      <div class="ab">
+        <button data-k="b" aria-label="B, lob">B<small>LOB</small></button>
+        <button data-k="a" aria-label="A, hit">A<small>HIT</small></button>
+      </div>
+    </div>
+    <div class="ss">
+      <button data-k="select" id="snd">Sound on</button>
+      <button data-k="start">Start</button>
+    </div>
+  </div>
+  <div class="lvl" role="group" aria-label="Difficulty"><span>Level</span><button data-lv="easy" aria-pressed="false">Easy</button><button data-lv="med" aria-pressed="true">Medium</button><button data-lv="hard" aria-pressed="false">Hard</button></div>
+</div>
+<section class="notes">
+  <h2>Controls</h2>
+  <dl class="keys">
+    <dt>Arrows</dt><dd>Move. Hold left or right as you hit to aim at a sideline.</dd>
+    <dt>A (Z or Space)</dt><dd>Topspin drive: medium pace, forgiving, kicks up after the bounce.</dd>
+    <dt>Up + A</dt><dd>Flat drive: fast and deep, with little margin for bad timing.</dd>
+    <dt>Down + A</dt><dd>Drop shot: lands just over the net and dies.</dd>
+    <dt>B (X)</dt><dd>Lob: slow and high, the safest shot.</dd>
+    <dt>A on a high ball</dt><dd>Smash.</dd>
+    <dt>Serving</dt><dd>A tosses the ball, A again hits it. Hit near the top of the toss for a fast, accurate serve.</dd>
+    <dt>Start (Enter)</dt><dd>Pause and resume.</dd>
+    <dt>Sound (M)</dt><dd>Sound on or off.</dd>
+  </dl>
+  <p>Swing just as the ball reaches you. Too early pulls it left, too late pushes it right, and both send it longer.</p>
+  <h2>How it's built</h2>
+  <ol>
+    <li><b>Game loop.</b> 60 times a second: read buttons, move everything, check rules, redraw the 160×208 pixel screen.</li>
+    <li><b>Ball in 3D.</b> The ball has x, y on the court plus a height z with gravity. It's drawn z pixels above its shadow, which sells the depth. Spin only changes what happens at the bounce.</li>
+    <li><b>Shots.</b> Each shot type is a row of numbers: speed, depth, spin and how strict the timing is. The game picks a landing spot, shifts it by your timing error, then solves for the arc that lands there.</li>
+    <li><b>CPU player.</b> Waits a reaction time, predicts where the ball is going, runs there and hits away from you. The level sets its speed, reactions, aim and error rate.</li>
+    <li><b>Rules.</b> Two serves into the diagonal box, games to 4 points with deuce, sets to 6 with a tiebreak at 6–6, best of three sets.</li>
+    <li><b>Feel.</b> Sprites are drawn from small rectangles with a four-step run and a four-step swing. Sounds and tunes are generated in the browser, with no audio files.</li>
+  </ol>
+  <p>The view stays behind your player at changes of ends, as most tennis games do. Ideas to make it yours: draw your own sprites, add doubles, court surfaces or a two-player mode.</p>
+</section>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('scr'),g=cv.getContext('2d');
+const W=160,H=208,CL=36,CR=124,DL=26,DR=134,FT=22,NB=186,NET=104,SF=NET-42,SN=NET+42,NH=5,GR=0.06;
+const PAL={hi:'#e6efc4',lt:'#a9c26a',md:'#5f8a48',dk:'#1b3524'};
+const el={you:$('gYou'),cpu:$('gCpu'),call:$('call'),msg:$('msg'),sets:$('sets'),srv:$('srv'),ov:$('ov'),ovT:$('ovT'),ovS:$('ovS'),ovP:$('ovP'),snd:$('snd')};
+const keys={},prev={},tap={};
+let mode='title',P,Q,B,state='serve',timer=0,wait=85,tick=0,msg='',shake=0,fx=[];
+let pts=[0,0],games=[0,0],sets=[],setsWon=[0,0],tb=false,tbFirst=0,gs=0,server=0,serveNo=1,matchDone=false,cpuMiss=false,react=0;
+const LV={easy:{sp:1.0,react:20,miss:.28,err:.12,v:[2.2,.4],aim:0,drop:0,sv:2.7,fault:.22},
+  med:{sp:1.3,react:12,miss:.14,err:.06,v:[2.5,.8],aim:1,drop:.08,sv:3.1,fault:.15},
+  hard:{sp:1.6,react:6,miss:.05,err:.03,v:[2.9,.6],aim:2,drop:.15,sv:3.5,fault:.10}};
+let L=LV.med;
+// shot table: speed, landing depth, timing strictness, spin, name
+const SH={top:{v:2.9,y:FT+30,k:0.8,s:1,n:'Topspin'},flat:{v:3.7,y:FT+16,k:1.15,s:0,n:'Flat drive'},drop:{v:1.9,y:NET-20,k:0.7,s:-1,n:'Drop shot'},lob:{v:1.7,y:FT+14,k:0.5,s:0,n:'Lob'},smash:{v:4.6,y:FT+34,k:1.2,s:0,n:'Smash'}};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+
+// ---------- sound: everything is generated, no audio files
+let ac=null,master=null,mute=false;
+function unlock(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=mute?0:1;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume()}catch(e){}}
+function tone(f,d,o){if(!ac)return;o=o||{};try{const t=ac.currentTime+(o.at||0),s=ac.createOscillator(),v=ac.createGain();s.type=o.type||'square';s.frequency.setValueAtTime(f,t);if(o.to)s.frequency.exponentialRampToValueAtTime(o.to,t+d);v.gain.setValueAtTime(o.vol||0.04,t);v.gain.exponentialRampToValueAtTime(0.001,t+d);s.connect(v);v.connect(master);s.start(t);s.stop(t+d+0.02)}catch(e){}}
+function hiss(d,vol){if(!ac)return;try{const n=Math.floor(ac.sampleRate*d),bf=ac.createBuffer(1,n,ac.sampleRate),a=bf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource(),v=ac.createGain();s.buffer=bf;v.gain.value=vol;s.connect(v);v.connect(master);s.start()}catch(e){}}
+function tune(ns,step){ns.forEach((f,i)=>{if(f)tone(f,step*0.9,{at:i*step})})}
+const SFX={hit(){hiss(0.03,0.07);tone(620,0.07,{to:300})},cpu(){hiss(0.03,0.06);tone(480,0.07,{to:240})},smash(){hiss(0.09,0.12);tone(900,0.14,{to:160,vol:0.06})},
+  bounce(){tone(170,0.05,{type:'triangle',vol:0.09})},net(){hiss(0.14,0.05);tone(110,0.12,{type:'triangle',vol:0.08})},toss(){tone(520,0.09,{to:780,vol:0.025})},fault(){tone(200,0.15,{vol:0.05})},
+  win(){tune([659,880],0.09)},lose(){tune([330,247],0.11)},game(){tune([523,659,784,1047],0.09)},lgame(){tune([392,330,262,196],0.11)},
+  start(){tune([523,0,523,659,784,0,659,784,1047],0.1)},mwin(){tune([523,659,784,1047,0,784,1047,1319,1319],0.12)},mlose(){tune([392,370,349,330,0,262,196],0.16)},pause(){tune([784,523],0.06)}};
+function setSound(on,save){mute=!on;if(master)master.gain.value=mute?0:1;el.snd.textContent=mute?'Sound off':'Sound on';if(save)try{localStorage.setItem('baseline-sound',on?'1':'0')}catch(e){}}
+
+// ---------- score
+function callText(){const a=pts[0],b=pts[1];if(tb)return 'TB '+a+'–'+b;const n=['0','15','30','40'];
+  if(a>=3&&b>=3)return a===b?'Deuce':(a>b?'Adv you':'Adv CPU');return n[a]+'–'+n[b]}
+const setLine=sep=>sets.map(s=>s[0]+'–'+s[1]).join(sep);
+function hud(){el.you.textContent=games[0];el.cpu.textContent=games[1];el.call.textContent=callText();el.msg.textContent=msg;
+  el.sets.textContent=sets.length?setLine(' '):'Best of 3';el.srv.textContent=(server?'CPU':'You')+' serve'+(serveNo===2?' · 2nd':'')}
+function overlay(t,s,p){el.ov.hidden=!t;if(t){el.ovT.textContent=t;el.ovS.textContent=s;el.ovP.textContent=p}}
+function newMatch(){pts=[0,0];games=[0,0];sets=[];setsWon=[0,0];tb=false;gs=0;serveNo=1;matchDone=false;fx=[];mode='play';overlay();SFX.start();newPoint()}
+function newPoint(){
+  const n=pts[0]+pts[1];
+  server=tb?(((n+1)>>1)%2?1-tbFirst:tbFirst):gs;
+  const sx=n%2===0?100:60;
+  P={x:sx,y:NB+8,sw:0,step:0,mv:false,lob:false,e:0,over:0,mood:0};Q={x:160-sx,y:FT-8,sw:0,step:0,mv:false,over:0,mood:0};
+  B={x:0,y:0,z:9,vx:0,vy:0,vz:0,b:0,by:-1,serve:true,toss:0,spin:0,sx:0,fast:false,ly:0};
+  state='serve';timer=0;cpuMiss=false;
+  msg=server===0?(serveNo===2?'Second serve':'Your serve')+' — A to toss':(serveNo===2?'CPU second serve':'CPU to serve');hud();
+}
+function fault(why){
+  if(serveNo===1){serveNo=2;msg=why+' — second serve';SFX.fault();state='over';timer=0;wait=50;hud()}
+  else endPoint(1-server,'Double fault');
+}
+function endPoint(w,why){
+  serveNo=1;pts[w]++;const who=w?'CPU':'you';let m=why+' — point '+who,snd=w?'lose':'win';wait=85;
+  P.mood=w?-1:1;Q.mood=w?1:-1;
+  const gameWon=tb?(pts[w]>=7&&pts[w]-pts[1-w]>=2):(pts[w]>=4&&pts[w]-pts[1-w]>=2);
+  if(gameWon){
+    games[w]++;pts=[0,0];snd=w?'lgame':'game';wait=140;
+    const setWon=tb||(games[w]>=6&&games[w]-games[1-w]>=2);
+    gs=tb?1-tbFirst:1-gs;
+    if(setWon){
+      sets.push([games[0],games[1]]);setsWon[w]++;games=[0,0];tb=false;
+      if(setsWon[w]===2){matchDone=true;m=(w?'CPU wins':'You win')+' the match';snd=w?'mlose':'mwin';wait=170}
+      else m='Set to '+who;
+    }else if(games[0]===6&&games[1]===6){tb=true;tbFirst=gs;m='Game '+who+' — tiebreak'}
+    else m='Game '+who+((games[0]+games[1])%2?' — change ends':'');
+  }
+  msg=m;state='over';timer=0;SFX[snd]();hud();
+}
+
+// ---------- ball
+function shoot(h,tx,ty,speed,spin){
+  let T=Math.max(14,Math.hypot(tx-B.x,ty-B.y)/speed);
+  for(let i=0;i<12;i++){ // slow the shot into a higher arc until it clears the net
+    B.vx=(tx-B.x)/T;B.vy=(ty-B.y)/T;B.vz=(GR*T*(T-1)/2-B.z)/T;
+    const tn=(NET-B.y)/B.vy;
+    if(!(tn>0&&tn<T)||B.z+B.vz*tn-GR*tn*(tn-1)/2>=NH+2)break;
+    T*=1.12;
+  }
+  B.by=h;B.b=0;B.spin=spin||0;B.fast=speed>3.4;B.ly=ty;
+  fx.push({x:B.x,y:B.y-B.z,t:5,k:1});
+  if(h===0){cpuMiss=Math.random()<L.miss*(0.3+Math.abs(tx-Q.x)/25);react=L.react}
+}
+function canHit(p,h){
+  if(B.by===h||B.by<0)return false;
+  if(B.serve&&B.b===0)return false;
+  return Math.abs(B.x-(p.x+(h?-4:4)))<13&&Math.abs(B.y-p.y)<12&&B.z<(h?22:34);
+}
+function physics(rules){
+  const py=B.y;B.x+=B.vx;B.y+=B.vy;B.z+=B.vz;B.vz-=GR;
+  if(rules&&py!==B.y&&(py-NET)*(B.y-NET)<=0&&B.z<NH){B.y=py;B.vy*=-0.15;B.vx*=0.2;SFX.net();
+    if(B.serve)fault('Net');else endPoint(1-B.by,'Into the net');return}
+  if(B.z<=0&&B.vz<0){
+    const f=B.spin>0?[1,0.72]:B.spin<0?[0.55,0.45]:[0.9,0.62];
+    B.z=0;B.vz=-B.vz*f[1];B.vx*=f[0];B.vy*=f[0];if(B.vz<0.15)B.vz=0;
+    if(!rules)return;
+    B.b++;SFX.bounce();fx.push({x:B.x,y:B.y,t:40,k:0});
+    if(B.b===1){
+      const h=B.by,inX=B.x>=CL&&B.x<=CR&&(!B.serve||(B.x-80)*(B.sx-80)<=0);
+      const inY=h===0?(B.y>=FT&&B.y<NET&&(!B.serve||B.y>=SF)):(B.y>NET&&B.y<=NB&&(!B.serve||B.y<=SN));
+      const own=h===0?B.y>NET:B.y<NET;
+      if(!(inX&&inY)){if(B.serve)fault('Fault');else endPoint(1-h,own?'Short of the net':'Out')}
+    }else endPoint(B.by,B.serve?'Ace':B.by===0?'Winner':'Missed it');
+  }
+}
+
+// ---------- serving: toss, then hit near the top
+function serveStep(aP){
+  const s=server?Q:P,d=server?-1:1;
+  if(!B.toss){B.x=s.x+d*5;B.y=s.y-d*2;B.z=9;B.vz=0;
+    if(server===0?aP:timer>55){B.toss=1;B.vz=1.55;s.over=1;SFX.toss()}}
+  else{B.z+=B.vz;B.vz-=GR;
+    if(server===0){if(aP&&B.z>12)serveHit();else if(B.z<8){B.toss=0;P.over=0}}
+    else if(B.vz<=0)cpuServe();}
+}
+function serveHit(){
+  const ax=(keys.right?1:0)-(keys.left?1:0),sec=serveNo===2;
+  const e=clamp((29.5-B.z)/6,0,1.3)*(sec?0.5:1);
+  const tx=160-P.x+ax*13+(Math.random()*2-1)*e*18,ty=SF+(sec?18:9)-e*13+Math.random()*4;
+  P.sw=12;P.over=2;shoot(0,tx,ty,(sec?2.7:3.7)-e*0.8,0);
+  if(e>1.05)B.vz*=0.6;
+  B.sx=P.x;SFX.hit();state='rally';msg=e<0.2&&!sec?'Big serve':'';hud();
+}
+function cpuServe(){
+  const sec=serveNo===2;let tx=160-Q.x+(Math.random()*20-10),ty=SN-(sec?18:10)-Math.random()*5;
+  if(Math.random()<(sec?0.04:L.fault)){if(Math.random()<0.5)ty=SN+5+Math.random()*8;else tx=Q.x<80?CR+4+Math.random()*6:CL-4-Math.random()*6}
+  Q.sw=12;Q.over=2;shoot(1,tx,ty,sec?2.5:L.sv,0);B.sx=Q.x;SFX.cpu();state='rally';msg='';hud();
+}
+
+// ---------- players
+function movePlayer(){
+  const dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);let nx=P.x,ny=P.y;
+  if(state==='serve'&&server===0){if(!B.toss){const lo=P.x>80?84:42;nx=clamp(P.x+dx*1.2,lo,lo+34)}}
+  else{nx=clamp(P.x+dx*1.6,6,154);ny=clamp(P.y+dy*1.4,NET+12,H-4)}
+  P.mv=nx!==P.x||ny!==P.y;P.x=nx;P.y=ny;if(P.mv)P.step++;
+}
+function playerHit(){
+  const ax=(keys.right?1:0)-(keys.left?1:0);
+  const k=P.lob?'lob':B.z>=18?'smash':keys.up?'flat':keys.down?'drop':'top',S=SH[k];
+  const e=P.e*S.k,m=Math.abs(e),bad=m>0.85&&k!=='lob';
+  const tx=80+ax*34+e*18+(Math.random()*6-3),ty=S.y+(Math.random()*8-4)-m*(k==='drop'?8:16);
+  shoot(0,tx,ty,bad?2.4:S.v,S.s);B.serve=false;if(bad)B.vz*=0.55;
+  if(k==='smash'){P.over=2;shake=7;SFX.smash()}else SFX.hit();
+  msg=S.n+(e<-0.85?' — far too early':e<-0.45?' — early':e>0.45?' — late':'');hud();
+}
+function cpuHit(){
+  const lob=P.y<NET+34&&Math.random()<0.6,drop=!lob&&P.y>NB-6&&Math.random()<L.drop,away=P.x<80?1:-1;
+  let tx=L.aim===0?80+(Math.random()*50-25):80+away*(L.aim===2?28:16)+(Math.random()*2-1)*(L.aim===2?8:18);
+  let ty=lob?NB-8:drop?NET+20:NB-12-Math.random()*36;
+  if(Math.random()<L.err){if(Math.random()<0.5)tx=80+away*(48+Math.random()*8);else ty=NB+6+Math.random()*10}
+  else tx=clamp(tx,CL+6,CR-6);
+  Q.sw=12;shoot(1,tx,ty,lob?1.7:drop?1.9:L.v[0]+Math.random()*L.v[1],drop?-1:0);B.serve=false;SFX.cpu();
+}
+function cpu(){
+  let tx=80,ty=FT-8;
+  if(B.by===0){
+    if(react>0){react--;tx=Q.x;ty=Q.y}
+    else{
+      if(B.ly>FT+40)ty=clamp(B.ly-16,FT-8,NET-14);
+      if(B.b>=1&&B.y>Q.y+12)ty=clamp(B.y-8,FT-14,NET-14);
+      const t=B.vy<0?(ty-B.y)/B.vy:0;tx=B.x+B.vx*Math.max(0,t)+4;
+      if(cpuMiss)tx+=(B.vx>=0?-1:1)*18;
+    }
+  }
+  const mx=clamp(tx-Q.x,-L.sp,L.sp),my=clamp(ty-Q.y,-L.sp,L.sp);
+  Q.x=clamp(Q.x+mx,6,154);Q.y+=my;Q.mv=Math.abs(mx)>0.3||Math.abs(my)>0.3;if(Q.mv)Q.step++;
+  if(B.by===0&&B.b>=1&&canHit(Q,1))cpuHit();
+}
+
+// ---------- one step of the game
+function press(k){const n=!!keys[k],p=!!tap[k]||(n&&!prev[k]);prev[k]=n;tap[k]=false;return p} // tap latches quick presses that start and end inside one frame
+function pause(){mode='pause';overlay('PAUSED','','Press START');SFX.pause()}
+function update(){
+  tick++;const aP=press('a'),bP=press('b'),stP=press('start'),seP=press('select');
+  if(seP)setSound(mute,true);
+  if(mode==='title'||mode==='done'){if(aP||stP)newMatch();return}
+  if(mode==='pause'){if(stP){mode='play';overlay();SFX.pause()}return}
+  if(stP){pause();return}
+  movePlayer();
+  if(state==='serve'){timer++;serveStep(aP)}
+  else if(state==='rally'){
+    physics(true);
+    if(state==='rally'){
+      cpu();
+      if((aP||bP)&&P.sw===0){P.sw=12;P.lob=bP;P.e=B.by===1&&B.vy>0?clamp((2.5-(P.y-B.y)/B.vy)/8,-1.5,1.5):0}
+      if(P.sw>3&&canHit(P,0))playerHit();
+    }
+  }else{physics(false);timer++;
+    if(timer>wait){if(matchDone){mode='done';overlay(setsWon[0]===2?'YOU WIN':'CPU WINS',setLine('  '),'Press A to play again')}else newPoint()}}
+  if(P.sw)P.sw--;if(Q.sw)Q.sw--;
+  if(!P.sw&&P.over===2)P.over=0;if(!Q.sw&&Q.over===2)Q.over=0;
+  fx=fx.filter(f=>--f.t>0);if(shake)shake--;
+}
+
+// ---------- drawing
+function man(p,h){
+  const s=h?-1:1,d=PAL.dk,c=h?PAL.md:PAL.hi,done=state==='over',f=p.mv?(p.step>>2)&3:0;
+  const hop=done&&p.mood>0?Math.round(Math.abs(Math.sin(tick/5))*3):0,sad=done&&p.mood<0;
+  const x=Math.round(p.x),y=Math.round(p.y)-hop,by=y-(f&1);
+  R(x-4,Math.round(p.y),8,2,PAL.md);
+  const LG=[[-3,4,1,4],[-4,4,1,3],[-2,4,0,4],[-3,3,2,4]][f];
+  R(x+LG[0],y-4,2,LG[1],d);R(x+LG[2],y-4,2,LG[3],d);
+  R(x-3,by-10,6,6,d);R(x-2,by-9,4,4,c);
+  const hy=by-14+(sad?1:0);R(x-2,hy,4,4,d);if(h)R(x-1,hy+1,2,2,PAL.lt);else R(x-2,hy-1,4,1,PAL.hi);
+  if(p.over===1||hop)R(x-s*4,by-14,1,6,d);else R(x-s*4,by-9+(f===1?1:0),1,3,d);
+  let rx,ry;
+  if(p.over===1){rx=x+s*6;ry=by-6}
+  else if(p.over===2){if(p.sw>6){rx=x+s*2;ry=by-22}else{rx=x+s*7;ry=by-11}}
+  else if(p.sw>9){rx=x+s*8;ry=by-7}
+  else if(p.sw>6){rx=x+s*9;ry=by-12}
+  else if(p.sw>3){rx=x+s*4;ry=by-18}
+  else if(p.sw>0){rx=x-s*2;ry=by-17}
+  else if(hop){rx=x+s*5;ry=by-20}
+  else if(sad){rx=x+s*5;ry=by-5}
+  else{rx=x+s*5;ry=by-13+(f===3?1:0)}
+  const ax=x+s*3,ay=by-8,y0=Math.min(ay,ry+4),y1=Math.max(ay,ry+4);
+  R(Math.min(ax,rx),ay,Math.abs(rx-ax)+1,1,d);R(rx,y0,1,y1-y0+1,d);
+  R(rx-1,ry,3,4,d);R(rx,ry+1,1,2,PAL.hi);
+}
+function ball(){
+  const x=Math.round(B.x),y=Math.round(B.y-B.z);
+  if(B.fast&&state==='rally')for(const k of [2,4])R(Math.round(B.x-B.vx*k),Math.round(B.y-B.vy*k-B.z+B.vz*k),1,1,PAL.hi);
+  R(x-1,y-2,3,4,PAL.dk);R(x-2,y-1,5,2,PAL.dk);R(x-1,y-1,3,2,PAL.hi);
+}
+function net(){
+  R(DL-5,NET-NH-2,1,NH+3,PAL.dk);R(DR+4,NET-NH-2,1,NH+3,PAL.dk);
+  R(DL-4,NET-NH,DR-DL+8,NH,PAL.dk);
+  g.fillStyle=PAL.md;for(let i=DL-3;i<DR+4;i+=2)for(let j=NET-NH+1+(i&2?1:0);j<NET;j+=2)g.fillRect(i,j,1,1);
+  R(DL-4,NET-NH-1,DR-DL+8,1,PAL.hi);
+}
+function draw(){
+  g.setTransform(1,0,0,1,0,0);R(0,0,W,H,PAL.md);
+  if(shake)g.setTransform(1,0,0,1,tick&1?1:-1,tick&2?1:-1);
+  R(DL,FT,DR-DL,NB-FT,PAL.lt);
+  const Ln=PAL.hi;
+  R(DL,FT,DR-DL+1,1,Ln);R(DL,NB,DR-DL+1,1,Ln);R(DL,FT,1,NB-FT,Ln);R(DR,FT,1,NB-FT,Ln);
+  R(CL,FT,1,NB-FT,Ln);R(CR,FT,1,NB-FT,Ln);R(CL,SF,CR-CL,1,Ln);R(CL,SN,CR-CL,1,Ln);
+  R(80,SF,1,SN-SF,Ln);R(80,FT,1,3,Ln);R(80,NB-2,1,3,Ln);
+  for(const f of fx)if(f.k===0)R(Math.round(f.x)-1,Math.round(f.y),3,1,f.t>18?PAL.dk:PAL.md);
+  R(Math.round(B.x)-1,Math.round(B.y),3,1,PAL.md);
+  const items=[{y:Q.y,f:()=>man(Q,1)},{y:P.y,f:()=>man(P,0)},{y:B.y,f:ball}];
+  items.sort((a,b)=>a.y-b.y);
+  items.filter(o=>o.y<NET).forEach(o=>o.f());
+  net();
+  items.filter(o=>o.y>=NET).forEach(o=>o.f());
+  for(const f of fx)if(f.k===1){const x=Math.round(f.x),y=Math.round(f.y);R(x-3,y,7,1,PAL.hi);R(x,y-3,1,7,PAL.hi)}
+}
+
+// ---------- input
+const map={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',' ':'a',z:'a',k:'a',x:'b',l:'b',Enter:'start',p:'start',m:'select'};
+const kname=e=>map[e.key.length===1?e.key.toLowerCase():e.key];
+addEventListener('keydown',e=>{const k=kname(e);if(k){if(!keys[k])tap[k]=true;keys[k]=true;e.preventDefault();unlock()}});
+addEventListener('keyup',e=>{const k=kname(e);if(k)keys[k]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(mode==='play')pause()});
+document.querySelectorAll('[data-k]').forEach(b=>{
+  const k=b.dataset.k;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();unlock();tap[k]=true;keys[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
+  const off=()=>{keys[k]=false;b.classList.remove('on')};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,off));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+});
+const lvB=[...document.querySelectorAll('[data-lv]')];
+function setLevel(k,save){if(!LV[k])return;L=LV[k];lvB.forEach(b=>b.setAttribute('aria-pressed',b.dataset.lv===k));if(save)try{localStorage.setItem('baseline-level',k)}catch(e){}}
+lvB.forEach(b=>b.addEventListener('click',()=>{setLevel(b.dataset.lv,true);b.blur()}));
+try{setLevel(localStorage.getItem('baseline-level')||'med');if(localStorage.getItem('baseline-sound')==='0')setSound(false)}catch(e){}
+
+newPoint();msg='';hud();
+let last=performance.now(),acc=0;const step=1000/60;
+function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=step){update();acc-=step}draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>
