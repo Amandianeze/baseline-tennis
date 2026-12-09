@@ -424,8 +424,8 @@ export class Match {
     /** Frames until the ball reaches the player. */
     const t = coming ? (P.y - B.y) / B.vy : 0;
     if (P.wind) {
-      // Keep winding while A is held, but swing anyway before the ball goes past.
-      if (inp.hold && t > 0.5) {
+      // Keep winding while A is held. Held too long, the swing comes anyway, but late: letting go on time is still a skill.
+      if (inp.hold && t > -2.5) {
         P.wind++;
         return;
       }

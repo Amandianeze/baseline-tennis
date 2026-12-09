@@ -41,7 +41,7 @@ The simulation is deterministic: `new Match({ seed, ... })` stepped with the sam
 
 `tests/balance.test.ts` plays a ladder of bots (a novice, a club player and a pro, plus one player limited to a single shot) against all eight opponents on every surface, and fails if the game drifts out of shape:
 
-- a player with one shot loses to the top half of the tour, and the same player using every shot beats it;
+- a player with one shot wins fewer than half their sets against the top half of the tour, and the same player using every shot wins more than half;
 - better timing and reactions win more, against everyone;
 - a club player wins about half the time against the middle of the tour;
 - a set lasts four to six minutes on average, and no pairing runs past twelve.
