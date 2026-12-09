@@ -14,6 +14,8 @@ npm run balance    # the balance gate on its own, with its tables printed
 
 The controls are listed under the console on the page itself.
 
+Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`. Pages must have GitHub Actions as its source: the game is TypeScript and cannot be served straight from the repository.
+
 ## How the code is laid out
 
 | Folder | What it holds |
