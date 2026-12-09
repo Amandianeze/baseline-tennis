@@ -96,7 +96,7 @@ export class App {
       if (f.hit.start) this.pause();
       else {
         const m = this.match;
-        m.step({ dx: f.dx, dy: f.dy, a: f.hit.a, b: f.hit.b });
+        m.step({ dx: f.dx, dy: f.dy, a: f.hit.a, b: f.hit.b, hold: f.held.a });
         for (const s of m.sfx) this.sound.play(s);
         m.sfx.length = 0;
         if (m.finished) this.finish();

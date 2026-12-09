@@ -1,5 +1,5 @@
 import { CL, CR, DL, DR, FT, H, MID, NB, NET, NH, SF, SN, W } from '../sim/constants';
-import type { Match, Player } from '../sim/match';
+import { type Match, type Player, WIND_FULL } from '../sim/match';
 
 type Pal = Match['surface']['pal'];
 
@@ -49,12 +49,19 @@ export function draw(g: CanvasRenderingContext2D, m: Match): void {
     else if (p.sw > 6) { rx = x + s * 9; ry = by - 12; }
     else if (p.sw > 3) { rx = x + s * 4; ry = by - 18; }
     else if (p.sw > 0) { rx = x - s * 2; ry = by - 17; }
+    else if (p.wind) { rx = x - s * 5; ry = by - 9; } // racket taken back
     else if (hop) { rx = x + s * 5; ry = by - 20; }
     else if (sad) { rx = x + s * 5; ry = by - 5; }
     else { rx = x + s * 5; ry = by - 13 + (f === 3 ? 1 : 0); }
     const ax = x + s * 3, ay = by - 8, y0 = Math.min(ay, ry + 4), y1 = Math.max(ay, ry + 4);
     R(Math.min(ax, rx), ay, Math.abs(rx - ax) + 1, 1, d); R(rx, y0, 1, y1 - y0 + 1, d);
     R(rx - 1, ry, 3, 4, d); R(rx, ry + 1, 1, 2, pal.hi);
+    if (p.wind) {
+      // A bar over the head fills as the wind-up builds, and flashes once it is full.
+      const n = Math.min(8, Math.ceil(p.wind / WIND_FULL * 8));
+      R(x - 5, hy - 6, 10, 3, d);
+      R(x - 4, hy - 5, n, 1, n === 8 && tick & 4 ? pal.lt : pal.hi);
+    }
   };
   const ball = (): void => {
     const x = Math.round(B.x), y = Math.round(B.y - B.z);

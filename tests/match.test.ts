@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FT, GR, NB, NET, NH } from '../src/sim/constants';
+import { FT, GR, NB, NET, NH, RUN } from '../src/sim/constants';
 import { Match, type MatchConfig, NO_INPUT, fatigue } from '../src/sim/match';
 import { OPPONENTS, opponent, tune } from '../src/sim/opponents';
 import { SURFACES, bounceFactors } from '../src/sim/surfaces';
@@ -83,7 +83,8 @@ describe('stamina', () => {
     const m = new Match(cfg());
     m.phase = 'rally';
     m.B.by = 1; m.B.z = 30; m.B.vz = 2; // a ball hanging in the air keeps the rally alive
-    for (let i = 0; i < 120; i++) m.step({ dx: i % 60 < 30 ? 1 : -1, dy: 0, a: false, b: false });
+    for (let i = 0; i < 60; i++) m.step({ ...NO_INPUT, dx: i < 30 ? 1 : -1 });
+    expect(m.phase).toBe('rally');
     const tired = m.P.stam;
     expect(tired).toBeLessThan(100);
     m.phase = 'serve';
@@ -94,10 +95,10 @@ describe('stamina', () => {
   it('slows a tired player down', () => {
     const m = new Match(cfg());
     expect(fatigue(m.P)).toBe(0);
-    expect(m.pace(m.P)).toBe(1);
+    expect(m.pace(m.P)).toBe(RUN);
     m.P.stam = 0;
     expect(fatigue(m.P)).toBe(1);
-    expect(m.pace(m.P)).toBeLessThan(0.8);
+    expect(m.pace(m.P)).toBeLessThan(0.8 * RUN);
   });
 });
 
