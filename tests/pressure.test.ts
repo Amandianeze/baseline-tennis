@@ -163,10 +163,11 @@ describe('wind-up', () => {
     expect(speed(half)).toBeLessThan(speed(full));
   });
 
-  it('swings anyway if A is never released', () => {
+  it('swings anyway if A is never released, but late', () => {
     const m = windUp(new Match(cfg()), 30, -99);
     expect(m.B.by).toBe(0);
     expect(m.P.wind).toBe(0);
+    expect(m.msg).toBe('Topspin — late');
   });
 
   it('drops the wind-up when the point ends', () => {
