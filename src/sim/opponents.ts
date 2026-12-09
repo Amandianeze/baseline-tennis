@@ -16,10 +16,10 @@ export interface Profile {
   sp: number;
   /** Frames before they react to your shot. */
   react: number;
-  /** Chance of misreading a shot hit well away from them. */
-  miss: number;
-  /** Chance of hitting any given shot out. */
+  /** Chance of an unforced error, on a ball they are set for. */
   err: number;
+  /** How much of the pressure on them they feel: below 1 keeps their head when stretched, above 1 cracks. */
+  poise: number;
   /** Groundstroke speed: base and random extra. */
   v: [number, number];
   /** 0 hits anywhere, 1 hits away from you, 2 hits hard at the lines. */
@@ -50,56 +50,56 @@ export const OPPONENTS: Profile[] = [
   {
     id: 'tansy', name: 'Pip Tansy', tag: 'TAN', style: 'Rookie', look: 0, rating: 1,
     blurb: 'First season on tour. Gets the ball back, most of the time.',
-    sp: 1.0, react: 20, miss: 0.28, err: 0.12, v: [2.2, 0.4], aim: 0,
+    sp: 1.0, react: 24, err: 0.12, poise: 1.2, v: [2.2, 0.4], aim: 0,
     drop: 0, lob: 0.4, moon: 0.05, slice: 0, approach: 0, serveVolley: 0,
     sv: 2.7, fault: 0.22, place: 0, drain: 1.2,
   },
   {
     id: 'marsh', name: 'Odile Marsh', tag: 'MAR', style: 'Moonballer', look: 3, rating: 2,
     blurb: 'Loops everything high and deep and waits for you to get bored.',
-    sp: 1.2, react: 16, miss: 0.2, err: 0.05, v: [2.2, 0.3], aim: 0,
+    sp: 1.2, react: 20, err: 0.05, poise: 1, v: [2.2, 0.3], aim: 0,
     drop: 0, lob: 0.8, moon: 0.55, slice: 0.05, approach: 0, serveVolley: 0,
     sv: 2.7, fault: 0.12, place: 0, drain: 0.9,
   },
   {
     id: 'kessel', name: 'Bruno Kessel', tag: 'KES', style: 'Big server', look: 1, rating: 4,
     blurb: 'Huge serve, heavy forehand, heavy legs. Make him run.',
-    sp: 1.1, react: 13, miss: 0.2, err: 0.09, v: [2.9, 0.7], aim: 1,
+    sp: 1.1, react: 18, err: 0.06, poise: 1.1, v: [2.9, 0.7], aim: 1,
     drop: 0, lob: 0.4, moon: 0, slice: 0, approach: 0.1, serveVolley: 0.15,
-    sv: 3.7, fault: 0.22, place: 0.6, drain: 1.7,
+    sv: 3.7, fault: 0.22, place: 0.6, drain: 1.5,
   },
   {
     id: 'okafor', name: 'Wren Okafor', tag: 'OKA', style: 'Grinder', look: 2, rating: 5,
     blurb: 'Never misses and never tires. You will have to hit through her.',
-    sp: 1.5, react: 10, miss: 0.08, err: 0.02, v: [2.3, 0.4], aim: 1,
+    sp: 1.4, react: 13, err: 0.025, poise: 1, v: [2.3, 0.4], aim: 1,
     drop: 0.04, lob: 0.7, moon: 0.15, slice: 0.15, approach: 0, serveVolley: 0,
     sv: 2.9, fault: 0.08, place: 0.2, drain: 0.55,
   },
   {
     id: 'vandermeer', name: 'Ilse Vandermeer', tag: 'VAN', style: 'Serve and volley', look: 1, rating: 6,
     blurb: 'At the net before you have finished your swing. Lob her or pass her.',
-    sp: 1.4, react: 9, miss: 0.14, err: 0.06, v: [2.6, 0.6], aim: 1,
+    sp: 1.35, react: 12, err: 0.05, poise: 1, v: [2.6, 0.6], aim: 1,
     drop: 0.05, lob: 0.5, moon: 0, slice: 0.2, approach: 0.7, serveVolley: 0.85,
     sv: 3.3, fault: 0.14, place: 0.6, drain: 1.1,
   },
   {
     id: 'roque', name: 'Dante Roque', tag: 'ROQ', style: 'Touch artist', look: 3, rating: 7,
     blurb: 'Drop shots, slices and lobs. Nothing arrives at the same pace twice.',
-    sp: 1.4, react: 9, miss: 0.12, err: 0.05, v: [2.5, 0.6], aim: 2,
+    sp: 1.55, react: 12, err: 0.035, poise: 0.85, v: [2.5, 0.6], aim: 2,
     drop: 0.4, lob: 0.85, moon: 0.1, slice: 0.4, approach: 0.2, serveVolley: 0,
     sv: 3.0, fault: 0.12, place: 0.5, drain: 1.0,
   },
   {
     id: 'ishii', name: 'Mako Ishii', tag: 'ISH', style: 'Counterpuncher', look: 2, rating: 8,
     blurb: 'Turns your pace against you and runs down everything.',
-    sp: 1.65, react: 7, miss: 0.07, err: 0.035, v: [2.7, 0.7], aim: 2,
+    sp: 1.65, react: 10, err: 0.025, poise: 0.85, v: [2.7, 0.7], aim: 2,
     drop: 0.1, lob: 0.7, moon: 0, slice: 0.15, approach: 0.2, serveVolley: 0.05,
     sv: 3.2, fault: 0.1, place: 0.6, drain: 0.75,
   },
   {
     id: 'voss', name: 'Sable Voss', tag: 'VOS', style: 'Champion', look: 1, rating: 10,
     blurb: 'World number one. No weak wing, no cheap points.',
-    sp: 1.6, react: 6, miss: 0.05, err: 0.03, v: [2.9, 0.6], aim: 2,
+    sp: 1.6, react: 9, err: 0.02, poise: 0.9, v: [2.9, 0.6], aim: 2,
     drop: 0.15, lob: 0.75, moon: 0, slice: 0.15, approach: 0.35, serveVolley: 0.25,
     sv: 3.5, fault: 0.1, place: 0.8, drain: 0.9,
   },
@@ -119,8 +119,8 @@ export function tune(p: Profile, d: number): Profile {
     ...p,
     sp: p.sp + 0.25 * d,
     react: Math.max(3, Math.round(p.react - 4 * d)),
-    miss: clamp(p.miss * (1 - 0.4 * d), 0, 0.6),
     err: clamp(p.err * (1 - 0.4 * d), 0, 0.4),
+    poise: p.poise * (1 - 0.15 * d),
     v: [p.v[0] + 0.25 * d, p.v[1]],
     sv: p.sv + 0.25 * d,
     fault: clamp(p.fault * (1 - 0.3 * d), 0, 0.5),

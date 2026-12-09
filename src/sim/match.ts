@@ -1,4 +1,4 @@
-import { CL, CR, FT, GR, H, MID, NB, NET, NH, SF, SN, clamp } from './constants';
+import { CL, CR, FT, GR, H, MID, NB, NET, NH, RUN, SF, SN, clamp } from './constants';
 import { cpuMove, cpuServe } from './ai';
 import type { Profile } from './opponents';
 import { Rng } from './rng';
@@ -13,9 +13,11 @@ export interface Input {
   dy: -1 | 0 | 1;
   a: boolean;
   b: boolean;
+  /** A is still held down. Held from an early press, it winds up a harder drive. */
+  hold: boolean;
 }
 
-export const NO_INPUT: Input = { dx: 0, dy: 0, a: false, b: false };
+export const NO_INPUT: Input = { dx: 0, dy: 0, a: false, b: false, hold: false };
 
 export interface Player {
   x: number;
@@ -39,6 +41,16 @@ export interface Player {
   e: number;
   /** The CPU has decided to play this point from the net. */
   atNet: boolean;
+  /** How hard they have been running lately, 0 to 1. It takes a moment to get set after stopping. */
+  run: number;
+  /** `run` at the moment the current swing began. */
+  ran: number;
+  /** Frames spent winding up a drive; 0 when not winding up. */
+  wind: number;
+  /** Power of the current swing from its wind-up, 0 to 1. */
+  pow: number;
+  /** Which way they are running along the baseline: -1 left, 1 right, 0 neither. */
+  dir: -1 | 0 | 1;
 }
 
 export interface Ball {
@@ -85,10 +97,37 @@ export interface MatchConfig {
 
 /** How tired a player is, from 0 (fresh) to 1 (spent). Fatigue only starts to bite below half stamina. */
 export const fatigue = (p: Player): number => clamp(1 - p.stam / 50, 0, 1);
-const pace = (p: Player): number => 1 - 0.28 * fatigue(p);
+const pace = (p: Player): number => RUN * (1 - 0.28 * fatigue(p));
 
 const newPlayer = (x: number, y: number, stam: number): Player =>
-  ({ x, y, sw: 0, step: 0, mv: false, effort: 0, over: 0, mood: 0, stam, touch: false, e: 0, atNet: false });
+  ({ x, y, sw: 0, step: 0, mv: false, effort: 0, over: 0, mood: 0, stam, touch: false, e: 0, atNet: false, run: 0, ran: 0, wind: 0, pow: 0, dir: 0 });
+
+/** Extra spread, in pixels, on a shot aimed at a sideline. */
+const AIM = 4;
+/** Frames a running player needs to get set once they stop. */
+const SETTLE = 20;
+/** An A press this many frames before the ball arrives starts a wind-up instead of a swing. */
+export const WIND_EARLY = 9;
+/** Frames of wind-up for full power. */
+export const WIND_FULL = 24;
+
+/**
+ * The chance that pressure forces an error out of a shot. `load` is the pressure on the hitter times
+ * the shot's risk: nothing below 0.3, then climbing ever more steeply to 9 in 10 at 1.
+ */
+export function forced(load: number): number {
+  const k = clamp((load - 0.3) / 0.7, 0, 1);
+  return 0.9 * k * k;
+}
+
+/**
+ * Track how hard a player has been running along the baseline: `run` builds over SETTLE frames of
+ * running and falls away as fast once they stop. `sideways` is this frame's share of top speed, 0 to 1.
+ * Stepping up to the ball or back from it does not count: that is footwork, not scrambling.
+ */
+export function settle(p: Player, sideways: number): void {
+  p.run = clamp(p.run + (2 * sideways - 1) / SETTLE, 0, 1);
+}
 
 /**
  * One match, as a deterministic simulation: no drawing, no sound, no clock, no Math.random.
@@ -117,8 +156,6 @@ export class Match {
   fx: Fx[] = [];
   /** Hits in the current point. */
   rally = 0;
-  /** The CPU will misjudge the shot now in the air. */
-  cpuMiss = false;
   /** Frames until the CPU reacts to the shot now in the air. */
   react = 0;
   /** True once the last point has been played and its celebration has finished. */
@@ -149,7 +186,6 @@ export class Match {
     this.B = { x: s.x + d * 5, y: s.y - d * 2, z: 9, vx: 0, vy: 0, vz: 0, b: 0, by: -1, serve: true, toss: false, spin: 'flat', sx: 0, fast: false, ly: 0 };
     this.phase = 'serve';
     this.timer = 0;
-    this.cpuMiss = false;
     this.rally = 0;
     const second = this.serveNo === 2;
     this.msg = this.server === 0
@@ -178,6 +214,7 @@ export class Match {
     st.side[w].points++;
     st.longestRally = Math.max(st.longestRally, this.rally);
     this.P.mood = w ? -1 : 1;
+    this.P.wind = 0;
     this.Q.mood = w ? 1 : -1;
     const r = awardPoint(this.score, w);
     let m = `${why} — point ${who}`;
@@ -227,18 +264,29 @@ export class Match {
     this.fx.push({ x: B.x, y: B.y - B.z, t: 5, k: 1 });
     if (h === 0) {
       const Q = this.Q;
-      // A tired opponent, or one caught at the net by a hard drive, misreads more shots.
-      const stretch = (0.3 + Math.abs(tx - Q.x) / 25) * (1 + fatigue(Q)) * (Q.atNet && B.fast ? 1.5 : 1);
-      this.cpuMiss = this.rng.chance(this.L.miss * stretch);
-      this.react = this.L.react;
+      // Hit behind a running opponent and they have to stop and turn before they can chase it.
+      const wrongFooted = Q.dir !== 0 && Math.abs(tx - Q.x) > 10 && Math.sign(tx - Q.x) !== Q.dir;
+      this.react = Math.round(this.L.react * (wrongFooted ? 2 : 1) * (1 + 0.5 * fatigue(Q)));
     }
+  }
+
+  /**
+   * How hard the ball is to hit well right now: 0 for a set player waiting on a slow ball, about 1.45
+   * for one lunging on the run at a fast ball. `run` is how hard the hitter was running, 0 to 1.
+   * Pressure is what turns a good shot into a weak reply or an error from the other side.
+   */
+  pressure(p: Player, h: Side, run: number): number {
+    const B = this.B;
+    const reach = clamp((Math.abs(B.x - (p.x + (h ? -4 : 4))) - 3) / 10, 0, 1);
+    const speed = clamp((Math.sqrt(B.vx * B.vx + B.vy * B.vy) - 2) / 1.6, 0, 1);
+    return 0.45 * reach + 0.6 * run + 0.4 * speed;
   }
 
   canHit(p: Player, h: Side): boolean {
     const B = this.B;
     if (B.by === h || B.by < 0) return false;
     if (B.serve && B.b === 0) return false;
-    return Math.abs(B.x - (p.x + (h ? -4 : 4))) < 13 && Math.abs(B.y - p.y) < 12 && B.z < (h ? 22 : 34);
+    return Math.abs(B.x - (p.x + (h ? -4 : 4))) < 13 && Math.abs(B.y - p.y) < 12 && B.z < (h ? 30 : 34);
   }
 
   private physics(rules: boolean): void {
@@ -356,14 +404,43 @@ export class Match {
         nx = clamp(P.x + inp.dx * 1.2, lo, lo + 34);
       }
     } else {
-      nx = clamp(P.x + inp.dx * 1.6 * k, 6, 154);
-      ny = clamp(P.y + inp.dy * 1.4 * k, NET + 12, H - 4);
+      // Winding up roots you: you can shuffle, not run.
+      const w = P.wind ? 0.4 : 1;
+      nx = clamp(P.x + inp.dx * 1.6 * k * w, 6, 154);
+      ny = clamp(P.y + inp.dy * 1.4 * k * w, NET + 12, H - 4);
     }
     P.mv = nx !== P.x || ny !== P.y;
-    P.effort = P.mv ? 1 : 0;
+    P.effort = P.mv ? (P.wind ? 0.4 : 1) : 0;
+    settle(P, nx !== P.x ? P.effort : 0);
     P.x = nx;
     P.y = ny;
     if (P.mv) P.step++;
+  }
+
+  /** Start a swing on a press. An early A press that is held winds up instead, and swings on release. */
+  private playerSwing(inp: Input): void {
+    const P = this.P, B = this.B;
+    const coming = B.by === 1 && B.vy > 0;
+    /** Frames until the ball reaches the player. */
+    const t = coming ? (P.y - B.y) / B.vy : 0;
+    if (P.wind) {
+      // Keep winding while A is held, but swing anyway before the ball goes past.
+      if (inp.hold && t > 0.5) {
+        P.wind++;
+        return;
+      }
+    } else if ((inp.a || inp.b) && P.sw === 0) {
+      P.touch = inp.b;
+      if (inp.a && !inp.b && inp.hold && t > WIND_EARLY) {
+        P.wind = 1;
+        return;
+      }
+    } else return;
+    P.sw = 12;
+    P.pow = Math.min(1, P.wind / WIND_FULL);
+    P.wind = 0;
+    P.ran = P.run;
+    P.e = coming ? clamp((2.5 - t) / 8, -1.5, 1.5) : 0;
   }
 
   private playerHit(inp: Input): void {
@@ -374,25 +451,37 @@ export class Match {
       : volley ? (inp.dy > 0 ? 'drop' : 'volley')
       : inp.dy < 0 ? 'flat' : inp.dy > 0 ? 'drop' : 'top';
     const S = SHOTS[id];
-    const e = P.e * S.k * (1 + 0.5 * fatigue(P)), m = Math.abs(e);
+    const reach = Math.abs(B.x - (P.x + 4));
+    const press = this.pressure(P, 0, P.ran), weak = Math.min(1, press);
+    // How much of the pressure this shot feels: a slice shrugs it off, a flat drive does not.
+    const load = press * S.risk;
+    const pow = id === 'top' || id === 'flat' ? P.pow : 0;
+    const e = P.e * S.k * (1 + 0.5 * fatigue(P)) * (1 + 0.8 * load), m = Math.abs(e);
     const bad = m > 0.85 && id !== 'lob';
-    const tx = MID + inp.dx * S.angle + e * 18 + this.rng.sym() * 3;
-    const ty = S.y + this.rng.sym() * 4 - m * (id === 'drop' ? 8 : 16);
-    this.shoot(0, tx, ty, bad ? 2.4 : S.v, S.spin);
+    // Going for a line widens the spread, so the margin that is safe when set is not safe under pressure.
+    const tx = MID + inp.dx * S.angle + e * 18 + this.rng.sym() * (3 + (inp.dx ? AIM : 0) + 9 * load);
+    // Any shot hit under pressure comes back slower and shorter (a drop shot floats long instead).
+    let ty = S.y + this.rng.sym() * (4 + 5 * load) - m * (id === 'drop' ? 8 : 16) + (id === 'drop' ? -12 : 20) * weak;
+    // A risky shot under enough pressure is forced into an error: long, or dumped in the net.
+    const mishit = this.rng.chance(forced(load)), netted = mishit && this.rng.chance(0.5);
+    if (mishit && !netted) ty = FT - 6 - this.rng.next() * 10;
+    this.shoot(0, tx, ty, (bad ? 2.4 : S.v * (1 + 0.2 * pow)) * (1 - 0.2 * weak), S.spin);
     B.serve = false;
-    if (bad) B.vz *= 0.55;
-    P.stam = Math.max(0, P.stam - S.cost);
+    if (bad || netted) B.vz *= 0.55;
+    P.stam = Math.max(0, P.stam - S.cost - pow);
+    P.pow = 0;
     if (id === 'smash') {
       P.over = 2;
       this.shake = 7;
       this.sfx.push('smash');
     } else this.sfx.push('hit');
-    this.msg = S.name + (e < -0.85 ? ' — far too early' : e < -0.45 ? ' — early' : e > 0.45 ? ' — late' : '');
+    this.msg = S.name + (e < -0.85 ? ' — far too early' : e < -0.45 ? ' — early' : e > 0.45 ? ' — late'
+      : mishit ? ' — forced error' : reach > 9 ? ' — at full stretch' : P.ran > 0.6 ? ' — on the run' : pow > 0.9 ? ' — full power' : '');
   }
 
   private tire(p: Player, drain: number): void {
     if (this.phase !== 'rally') p.stam = Math.min(100, p.stam + 0.07);
-    else if (p.effort > 0.25) p.stam = Math.max(0, p.stam - 0.06 * drain * p.effort);
+    else if (p.effort > 0.25) p.stam = Math.max(0, p.stam - 0.03 * drain * p.effort);
     else p.stam = Math.min(100, p.stam + 0.03);
   }
 
@@ -411,12 +500,7 @@ export class Match {
       // physics can end the point, so the phase has to be read again
       if ((this.phase as Phase) === 'rally') {
         cpuMove(this);
-        if ((inp.a || inp.b) && P.sw === 0) {
-          const B = this.B;
-          P.sw = 12;
-          P.touch = inp.b;
-          P.e = B.by === 1 && B.vy > 0 ? clamp((2.5 - (P.y - B.y) / B.vy) / 8, -1.5, 1.5) : 0;
-        }
+        this.playerSwing(inp);
         if (P.sw > 3 && this.canHit(P, 0)) this.playerHit(inp);
       }
     } else {

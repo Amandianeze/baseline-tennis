@@ -44,23 +44,26 @@
   <dl class="keys">
     <dt>Arrows</dt><dd>Move, and move through the menus. Hold left or right as you hit to aim at a sideline.</dd>
     <dt>A (Z or Space)</dt><dd>Topspin drive: medium pace, forgiving, kicks up after the bounce.</dd>
-    <dt>Up + A</dt><dd>Flat drive: fast and deep, with little margin for bad timing. Costs the most stamina.</dd>
+    <dt>Hold A</dt><dd>Press A early and keep it held to wind up, then let go as the ball arrives. A full wind-up hits a topspin or flat drive a fifth harder. It costs stamina and you can barely move while you wind up, so you need to be there first.</dd>
+    <dt>Up + A</dt><dd>Flat drive: fast and deep, with little margin for bad timing or for being out of position. Costs the most stamina.</dd>
     <dt>Down + A</dt><dd>Drop shot: lands just over the net and dies.</dd>
     <dt>B (X)</dt><dd>Lob: slow and high. The answer to an opponent at the net.</dd>
-    <dt>Down + B</dt><dd>Slice: slow, cheap and safe. It skids low, so the reply comes back weaker.</dd>
+    <dt>Down + B</dt><dd>Slice: slow, cheap and safe. It skids low, so the reply comes back weaker. The shot to play when you are stretched.</dd>
     <dt>A before the bounce</dt><dd>Volley, with a sharper angle than a groundstroke. On a high ball it is a smash.</dd>
     <dt>Serving</dt><dd>A tosses the ball, A again hits it. Hit near the top of the toss for a fast, accurate serve. Hold left or right to place it wide or down the middle, up for a flat serve (faster, riskier) or down for a kick serve (slower, safer).</dd>
     <dt>Start (Enter)</dt><dd>Pause and resume.</dd>
     <dt>Sound (M)</dt><dd>Sound on or off.</dd>
   </dl>
   <p>Swing just as the ball reaches you. Too early pulls it left, too late pushes it right, and both send it longer.</p>
+  <p>Where you hit from matters as much as when. A ball you reach in time, standing still, goes where you aim it. One you hit on the run, at full stretch or off a fast ball comes back slower, shorter and less accurate, and a risky shot from there often misses. The same is true of your opponent: move them around, hit behind them when they are running, and attack the short ball they send back.</p>
   <p>The bars under the names are stamina. Running and hitting drain it, standing still and the breaks between points restore it. Below half, a player slows down and starts to miss.</p>
   <h2>How it's built</h2>
   <ol>
     <li><b>Simulation.</b> The match is a self-contained module with no drawing, sound or clock in it. Sixty times a second it takes the buttons held and moves everything one step. Its random numbers come from a seed, so the same seed and the same buttons replay the same match.</li>
     <li><b>Ball in 3D.</b> The ball has x, y on the court plus a height z with gravity. It's drawn z pixels above its shadow, which sells the depth. Spin and the court surface only change what happens at the bounce.</li>
-    <li><b>Shots.</b> Each shot type is a row of numbers: speed, depth, spin, stamina cost and how strict the timing is. The game picks a landing spot, shifts it by your timing error, then solves for the arc that lands there.</li>
-    <li><b>Opponents.</b> Each opponent is also a row of numbers: speed, reactions, aim and error rate, plus how often they lob, slice, drop-shot and come to the net. The same code plays all of them.</li>
+    <li><b>Shots.</b> Each shot type is a row of numbers: speed, depth, spin, stamina cost, how strict the timing is and how badly it copes with pressure. The game picks a landing spot, shifts it by your timing error, then solves for the arc that lands there.</li>
+    <li><b>Pressure.</b> Every shot, yours or the opponent's, is scored for how hard it was to hit: how far the hitter had to reach, how hard they were running and how fast the ball came. Pressure makes the reply weaker and, past a point, forces an error. Opponents still make the odd unforced error, but most of their misses are ones you forced.</li>
+    <li><b>Opponents.</b> Each opponent is also a row of numbers: speed, reactions, aim, error rate and poise under pressure, plus how often they lob, slice, drop-shot and come to the net. The same code plays all of them.</li>
     <li><b>Rules.</b> Two serves into the diagonal box, games to 4 points with deuce, a tiebreak when the set is level, and a match of one set or best of three.</li>
     <li><b>Tour.</b> Four events of eight players. You play your three matches; the other results are worked out from the players' ratings. Progress and records are saved in your browser.</li>
     <li><b>Feel.</b> Sprites are drawn from small rectangles with a four-step run and a four-step swing. Sounds and tunes are generated in the browser, with no audio files.</li>
