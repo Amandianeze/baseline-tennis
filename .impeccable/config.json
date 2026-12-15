@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/style.css"
+        ],
+        "createdAt": "2026-12-02T17:40:09.836Z",
+        "reason": "agent triage: line 12 is the handheld console shell's bottom bevel (inset box-shadow), carried over unchanged from the original index.html; not a card accent border"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-02T17:56:26.959Z",
+        "reason": "user confirmed: 13px pixel-font headings over 16px body are the intended retro look"
+      }
+    ]
+  }
+}
