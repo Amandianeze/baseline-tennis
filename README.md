@@ -1,10 +1,3 @@
-# baseline-tennis
-
-Single-file canvas tennis game. No build step.
-
-## How to run
-
-Open `index.html` in a browser, or serve this folder with any static server.
 # Baseline
 
 A pocket tennis game for the browser: a retro handheld you can actually play, with a four-event tour, eight opponents who each play differently, three court surfaces and a stamina system.
